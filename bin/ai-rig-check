@@ -1,11 +1,72 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "== AI-RIG Health Check =="
-echo
+ROOT_DIR="$(cd -- "${BASH_SOURCE[0]%/*}/.." && pwd)"
+readonly ROOT_DIR
+readonly CHECK_DIR="${ROOT_DIR}/checks"
 
-for check in checks/*.sh; do
-  echo "---- $check ----"
-  bash "$check" || true
-  echo
+usage() {
+  cat <<'EOF'
+Usage: ai-rig-check [check ...]
+
+Run all read-only checks, or select checks by name (for example: disk gpu).
+EOF
+}
+
+if [[ ${1:-} == "-h" || ${1:-} == "--help" ]]; then
+  usage
+  exit 0
+fi
+
+declare -a check_files=()
+if (( $# > 0 )); then
+  for name in "$@"; do
+    if [[ ! $name =~ ^[a-z0-9-]+$ || ! -f "${CHECK_DIR}/${name}.sh" ]]; then
+      printf '[ERROR] Unknown check: %s\n' "$name" >&2
+      usage >&2
+      exit 2
+    fi
+    check_files+=("${CHECK_DIR}/${name}.sh")
+  done
+else
+  check_files=("${CHECK_DIR}"/*.sh)
+fi
+
+printf '== AI-RIG read-only health check ==\n'
+printf 'Time: %(%FT%T%z)T\n' -1
+printf 'Sanitize local system details before sharing this output.\n\n'
+
+issues=0
+for check in "${check_files[@]}"; do
+  name="${check##*/}"
+  name="${name%.sh}"
+  printf -- '---- %s ----\n' "$name"
+
+  if "$BASH" "$check"; then
+    printf '[PASS] %s\n\n' "$name"
+    continue
+  else
+    check_status=$?
+  fi
+
+  case $check_status in
+    3)
+      printf '\n'
+      ;;
+    1|2)
+      ((issues += 1))
+      printf '\n'
+      ;;
+    *)
+      ((issues += 1))
+      printf '[ERROR] %s exited unexpectedly with status %d\n\n' "$name" "$check_status" >&2
+      ;;
+  esac
 done
+
+if (( issues > 0 )); then
+  printf 'Completed with %d issue(s). No changes were made.\n' "$issues" >&2
+  exit 1
+fi
+
+echo "All available checks passed or skipped. No changes were made."

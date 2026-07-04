@@ -1,0 +1,4 @@
+#!/bin/bash
+set -euo pipefail
+
+echo "0, Test GPU, 1.0, 40, 0 %, 0 MiB, 1 MiB, 0 W"

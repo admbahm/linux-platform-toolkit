@@ -1,17 +1,22 @@
+SHELLCHECK ?= shellcheck
+
+.PHONY: check help lint test
+
+help:
+	@echo "make check  Run all read-only health checks"
+	@echo "make test   Run the smoke test"
+	@echo "make lint   Validate Bash syntax (and run shellcheck when installed)"
+
 check:
 	./bin/ai-rig-check
 
-maintain:
-	./bin/ai-rig-maintain
+lint:
+	bash -n bin/ai-rig-check checks/*.sh tests/smoke.sh tests/fixtures/bin/*
+	@if command -v "$(SHELLCHECK)" >/dev/null 2>&1; then \
+		"$(SHELLCHECK)" bin/ai-rig-check checks/*.sh tests/smoke.sh tests/fixtures/bin/*; \
+	else \
+		echo "shellcheck not installed; skipped"; \
+	fi
 
-docker-clean:
-	./scripts/cleanup-docker.sh
-
-journal-clean:
-	./scripts/cleanup-journal.sh
-
-brew-update:
-	./scripts/update-brew.sh
-
-apt-update:
-	./scripts/update-apt.sh
+test:
+	./tests/smoke.sh
