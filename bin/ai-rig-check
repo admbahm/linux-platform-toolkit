@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "== AI-RIG Health Check =="
+echo
+
+for check in checks/*.sh; do
+  echo "---- $check ----"
+  bash "$check" || true
+  echo
+done
