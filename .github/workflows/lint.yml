@@ -1,0 +1,27 @@
+name: Lint
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  shell:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate Bash syntax
+        run: bash -n bin/ai-rig-check checks/*.sh tests/smoke.sh tests/fixtures/bin/*
+
+      # Package installation is isolated to the disposable GitHub-hosted runner.
+      - name: Install ShellCheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends --yes shellcheck
+
+      - name: Run ShellCheck
+        run: shellcheck bin/ai-rig-check checks/*.sh tests/smoke.sh tests/fixtures/bin/*
