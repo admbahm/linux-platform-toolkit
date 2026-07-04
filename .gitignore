@@ -5,3 +5,7 @@ Thumbs.db
 *.swo
 .idea/
 .vscode/
+
+# Local configurations and log outputs
+/config/
+/logs/
